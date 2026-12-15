@@ -86,6 +86,10 @@ Základná Django stránka bude dostupná na `http://localhost:8000/`.
 Databáza SQLite je uložená v Docker volume `sqlite_data`, takže zostane zachovaná
 aj po zastavení kontajnera príkazom `docker compose down`.
 
+Pre prístup do administrácie vytvor používateľa príkazom
+`docker compose exec web python manage.py createsuperuser` a otvor
+`http://localhost:8000/admin/`.
+
 ## Databázové tabuľky
 
 -   `stores`
