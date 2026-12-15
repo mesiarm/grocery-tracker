@@ -73,22 +73,18 @@ grocery-tracker/
 └── README.md
 ```
 
-## Inicializácia vo WSL
+## Spustenie cez Docker vo WSL
 
 ```bash
-mkdir -p ~/moje/grocery-tracker
 cd ~/moje/grocery-tracker
-python3 -m venv .venv
-source .venv/bin/activate
-pip install django requests beautifulsoup4
-django-admin startproject config .
-python manage.py startapp catalog
-python manage.py migrate
-python manage.py createsuperuser
-python manage.py runserver
+docker compose build
+docker compose run --rm web python manage.py migrate
+docker compose up -d
 ```
 
-Web bude dostupný na `http://localhost:8000/` a administrácia na `/admin/`.
+Základná Django stránka bude dostupná na `http://localhost:8000/`.
+Databáza SQLite je uložená v Docker volume `sqlite_data`, takže zostane zachovaná
+aj po zastavení kontajnera príkazom `docker compose down`.
 
 ## Databázové tabuľky
 

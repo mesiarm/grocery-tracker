@@ -1,0 +1,13 @@
+services:
+  web:
+    build: .
+    environment:
+      SQLITE_PATH: /data/db.sqlite3
+    ports:
+      - "8000:8000"
+    volumes:
+      - .:/app
+      - sqlite_data:/data
+
+volumes:
+  sqlite_data:
