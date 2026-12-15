@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="sk">
+<head>
+    <meta charset="utf-8">
+    <title>Obchody | GroceryTracker</title>
+</head>
+<body>
+    <h1>Obchody</h1>
+    <ul>
+        {% for store in stores %}
+            <li>
+                {% if store.website %}
+                    <a href="{{ store.website }}">{{ store.name }}</a>
+                {% else %}
+                    {{ store.name }}
+                {% endif %}
+            </li>
+        {% empty %}
+            <li>Zatiaľ nie sú pridané žiadne obchody.</li>
+        {% endfor %}
+    </ul>
+</body>
+</html>

@@ -82,7 +82,7 @@ docker compose run --rm web python manage.py migrate
 docker compose up -d
 ```
 
-Základná Django stránka bude dostupná na `http://localhost:8000/`.
+Zoznam obchodov bude dostupný na `http://localhost:8000/stores/`.
 Databáza SQLite je uložená v Docker volume `sqlite_data`, takže zostane zachovaná
 aj po zastavení kontajnera príkazom `docker compose down`.
 
