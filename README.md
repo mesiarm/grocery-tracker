@@ -1,0 +1,140 @@
+# GroceryTracker -- porovnávač cien potravín
+
+## Cieľ projektu
+
+Vytvoriť aplikáciu v Pythone na získavanie, porovnávanie a sledovanie
+cien potravín na Slovensku. Projekt slúži zároveň na praktické učenie
+Pythonu.
+
+## Obchodné reťazce
+
+-   Tesco
+-   Lidl
+-   Kaufland
+-   Billa
+-   COOP Jednota
+-   Kraj
+
+Dostupnosť online cien, podmienky používania a možnosti automatizovaného
+získavania dát treba najskôr overiť. Rešpektovať obmedzenia prístupu a
+frekvencie požiadaviek. Ceny z letákov možno neskôr pridať ako
+samostatný zdroj.
+
+## Funkcionalita
+
+  Funkcia           Popis
+  ----------------- --------------------------------------
+  Vyhľadávanie      Vyhľadanie potraviny podľa názvu
+  Porovnávanie      Porovnanie cien medzi obchodmi
+  Jednotkové ceny   Prepočet na €/kg alebo €/l
+  Akcie             Evidencia akciových a klubových cien
+  História          Sledovanie vývoja cien
+  Nákupný zoznam    Výpočet najlacnejšieho nákupu
+  Notifikácie       Upozornenie na zlacnenie
+  Štatistiky        Vývoj cien základných potravín
+
+## Technológie
+
+- Python, Django, Django ORM a migrácie
+- Django Templates, HTMX, Tailwind CSS
+- Django Admin – správa produktov a obchodov
+- SQLite (neskôr PostgreSQL)
+- Requests, BeautifulSoup, Playwright podľa potreby
+- Chart.js – história cien
+- Django management commands a cron – aktualizácia cien
+- Django REST Framework (voliteľné REST API)
+- Pytest a pytest-django
+
+## Webové GUI
+
+| URL | Stránka |
+|---|---|
+| `/` | Dashboard |
+| `/products/` | Vyhľadávanie a filtrovanie potravín |
+| `/products/<id>/` | Porovnanie cien a graf histórie |
+| `/stores/` | Obchodné reťazce |
+| `/deals/` | Aktuálne akcie |
+| `/shopping-list/` | Porovnanie nákupného košíka |
+| `/admin/` | Django Admin |
+
+## Štruktúra projektu
+
+```text
+grocery-tracker/
+├── manage.py
+├── config/
+├── catalog/
+├── scrapers/
+├── shopping/
+├── templates/
+├── static/
+├── tests/
+├── requirements.txt
+└── README.md
+```
+
+## Inicializácia vo WSL
+
+```bash
+mkdir -p ~/moje/grocery-tracker
+cd ~/moje/grocery-tracker
+python3 -m venv .venv
+source .venv/bin/activate
+pip install django requests beautifulsoup4
+django-admin startproject config .
+python manage.py startapp catalog
+python manage.py migrate
+python manage.py createsuperuser
+python manage.py runserver
+```
+
+Web bude dostupný na `http://localhost:8000/` a administrácia na `/admin/`.
+
+## Databázové tabuľky
+
+-   `stores`
+-   `categories`
+-   `products`
+-   `store_products`
+-   `price_history`
+-   `shopping_lists`
+-   `shopping_list_items`
+
+## Fázy vývoja
+
+-   [ ] Web scraping -- získavanie produktov z jedného obchodu.
+-   [ ] Spracovanie dát -- názov, cena, gramáž, jednotková cena.
+-   [ ] SQLite -- ukladanie produktov a cien.
+-   [ ] OOP -- samostatný scraper pre každý reťazec.
+-   [ ] Párovanie produktov -- rozpoznávanie rovnakých alebo podobných
+    potravín.
+-   [ ] Automatizácia -- každodenná aktualizácia cien.
+-   [ ] Django -- modely, migrácie, views, URL a administrácia.
+-   [ ] Django Templates a HTMX -- webové používateľské rozhranie.
+-   [ ] AI -- inteligentné párovanie podobných produktov.
+
+## Prvá verzia (MVP)
+
+Začať jednoduchým scraperom v čistom Pythone a následne ho integrovať do Django. MVP bude obsahovať jeden overený obchod, SQLite, Django Admin a webový zoznam produktov.
+
+### Prvá úloha
+
+1.  Overiť dostupnosť produktových cien na webe vybraného reťazca.
+2.  Vytvoriť virtuálne prostredie Pythonu.
+3.  Získať HTML stránky a extrahovať názov, cenu a veľkosť balenia.
+4.  Pridať vyhľadávanie pomocou argumentu príkazového riadka.
+5.  Vytvoriť Django modely a uložiť získané údaje.
+6.  Zobraziť produkty v HTML šablóne a Django Admin.
+
+Očakávaný výstup (ilustračné ceny):
+
+``` text
+$ python main.py --search "mlieko"
+Tesco | Mlieko 1,5 % | 1 l | 0,89 €
+Tesco | Mlieko 3,5 % | 1 l | 1,09 €
+```
+
+## Spôsob učenia
+
+Kód písať samostatne po menších úlohách. AI využívať na vysvetľovanie
+syntaxe, rozdielov oproti PHP, kontrolu riešení a pomoc pri chybách.
