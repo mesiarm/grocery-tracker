@@ -1,0 +1,26 @@
+{% load static %}
+<!doctype html>
+<html lang="sk">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}GroceryTracker{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'catalog/site.css' %}">
+</head>
+<body>
+    <a class="skip-link" href="#content">Preskočiť na obsah</a>
+    <header class="site-header">
+        <div class="container header-inner">
+            <a class="brand" href="{% url 'product-list' %}"><span class="brand-mark" aria-hidden="true">G</span>GroceryTracker</a>
+            <nav class="site-nav" aria-label="Hlavná navigácia">
+                <a href="{% url 'product-list' %}"{% if active_page == 'products' %} aria-current="page"{% endif %}>Porovnanie cien</a>
+                <a href="{% url 'store-list' %}"{% if active_page == 'stores' %} aria-current="page"{% endif %}>Obchody</a>
+            </nav>
+        </div>
+    </header>
+    <main id="content" class="container page-content">
+        {% block content %}{% endblock %}
+    </main>
+    <footer class="container site-footer">GroceryTracker · Ceny si pred nákupom over v obchode.</footer>
+</body>
+</html>

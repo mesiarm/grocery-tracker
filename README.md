@@ -15,10 +15,9 @@ Pythonu.
 -   COOP Jednota
 -   Kraj
 
-Dostupnosť online cien, podmienky používania a možnosti automatizovaného
-získavania dát treba najskôr overiť. Rešpektovať obmedzenia prístupu a
-frekvencie požiadaviek. Ceny z letákov možno neskôr pridať ako
-samostatný zdroj.
+Prvé importy čítajú verejné akciové ponuky BILLA a Kauflandu. Pri ďalších
+reťazcoch treba overiť dostupnosť cien a podmienky používania. Importy
+spúšťaj s rozumnou frekvenciou.
 
 ## Funkcionalita
 
@@ -91,6 +90,28 @@ aj po zastavení kontajnera príkazom `docker compose down`.
 Pre prístup do administrácie vytvor používateľa príkazom
 `docker compose exec web python manage.py createsuperuser` a otvor
 `http://localhost:8000/admin/`.
+
+Aktuálne zvýraznené ponuky z verejnej stránky BILLA načítaš príkazom:
+
+```bash
+docker compose exec web python manage.py import_billa_flyer
+```
+
+Import načíta len produkty v sekcii „Výber z aktuálneho letáku“, nie celý
+leták. Ukladá cenu, veľkosť balenia, obdobie platnosti a odkaz na pôvodnú
+ponuku. Opakované spustenie existujúce záznamy aktualizuje. Po skončení
+platnosti sa cena prestane zobrazovať; na nové ponuky treba import spustiť
+znova. Zatiaľ sa produkty medzi rôznymi obchodmi automaticky nepárujú.
+
+Aktuálnu sekciu „Ponuka OD DO“ z Kauflandu načítaš príkazom:
+
+```bash
+docker compose exec web python manage.py import_kaufland_flyer
+```
+
+Import berie cenu dostupnú bez Kaufland Card XTRA. Klubové ceny a položky
+s nejasným alebo podmieneným nákupom preskakuje. Platnosť prečíta z nadpisu
+sekcie. Oba importy môžeš spustiť opakovane bez vytvárania ďalších záznamov.
 
 ## Databázové tabuľky
 

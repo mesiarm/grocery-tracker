@@ -1,24 +1,22 @@
-<!doctype html>
-<html lang="sk">
-<head>
-    <meta charset="utf-8">
-    <title>Obchody | GroceryTracker</title>
-</head>
-<body>
-    <nav><a href="{% url 'store-list' %}">Obchody</a> | <a href="{% url 'product-list' %}">Produkty</a></nav>
+{% extends 'catalog/base.html' %}
+
+{% block title %}Obchody | GroceryTracker{% endblock %}
+
+{% block content %}
+<header class="page-heading">
+    <p class="eyebrow">Prehľad obchodov</p>
     <h1>Obchody</h1>
-    <ul>
-        {% for store in stores %}
-            <li>
-                {% if store.website %}
-                    <a href="{{ store.website }}">{{ store.name }}</a>
-                {% else %}
-                    {{ store.name }}
-                {% endif %}
-            </li>
-        {% empty %}
-            <li>Zatiaľ nie sú pridané žiadne obchody.</li>
-        {% endfor %}
-    </ul>
-</body>
-</html>
+    <p>Predajne, ktorých ceny sledujeme.</p>
+</header>
+<div class="store-grid">
+    {% for store in stores %}
+        <article class="store-card">
+            <span class="store-icon" aria-hidden="true">{{ store.name|first }}</span>
+            <h2>{{ store.name }}</h2>
+            {% if store.website %}<a href="{{ store.website }}">Web obchodu →</a>{% endif %}
+        </article>
+    {% empty %}
+        <div class="empty-state"><h2>Zatiaľ tu nie sú obchody</h2><p>Prvý obchod môžeš pridať cez administráciu.</p></div>
+    {% endfor %}
+</div>
+{% endblock %}

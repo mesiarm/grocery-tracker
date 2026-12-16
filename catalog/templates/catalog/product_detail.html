@@ -1,20 +1,23 @@
-<!doctype html>
-<html lang="sk">
-<head>
-    <meta charset="utf-8">
-    <title>{{ product.name }} | GroceryTracker</title>
-</head>
-<body>
-    <nav><a href="{% url 'store-list' %}">Obchody</a> | <a href="{% url 'product-list' %}">Produkty</a></nav>
+{% extends 'catalog/base.html' %}
+
+{% block title %}{{ product.name }} | GroceryTracker{% endblock %}
+
+{% block content %}
+<a class="back-link" href="{% url 'product-list' %}">← Späť na porovnanie</a>
+<header class="page-heading detail-heading">
+    <p class="eyebrow">{{ product.category.name }}</p>
     <h1>{{ product.name }}</h1>
-    <p>Kategória: {{ product.category.name }}</p>
+    <p>Ceny v jednotlivých obchodoch.</p>
+</header>
+<section class="detail-panel" aria-label="Ceny produktu">
     <h2>Ceny v obchodoch</h2>
-    <ul>
-        {% for offer in product.offers %}
-            <li>{{ offer.store.name }}: {{ offer.price }} €</li>
-        {% empty %}
-            <li>Zatiaľ nemáme cenu z obchodu.</li>
-        {% endfor %}
-    </ul>
-</body>
-</html>
+    {% for offer in product.offers %}
+        <div class="detail-offer{% if forloop.first %} is-best{% endif %}">
+            <span>{{ offer.store.name }}{% if forloop.first %}<small>Najnižšia cena</small>{% endif %}<span class="offer-meta">{{ offer.get_price_type_display }}{% if offer.package_size %} · {{ offer.package_size }}{% endif %}{% if offer.valid_from and offer.valid_until %}<br>Platí {{ offer.valid_from|date:"j. n. Y" }} – {{ offer.valid_until|date:"j. n. Y" }}{% endif %}{% if offer.source_url %}<br><a href="{{ offer.source_url }}">Zdroj ponuky ↗</a>{% endif %}</span></span>
+            <strong>{{ offer.price|floatformat:2 }} €</strong>
+        </div>
+    {% empty %}
+        <p>Zatiaľ nemáme aktuálnu cenu.</p>
+    {% endfor %}
+</section>
+{% endblock %}

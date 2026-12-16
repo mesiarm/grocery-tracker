@@ -32,6 +32,11 @@ class Store(models.Model):
 
 
 class StoreProduct(models.Model):
+    class PriceType(models.TextChoices):
+        REGULAR = 'regular', 'Bežná cena'
+        PROMOTION = 'promotion', 'Akciová cena'
+        CLUB = 'club', 'Klubová cena'
+
     store = models.ForeignKey(Store, on_delete=models.PROTECT)
     product = models.ForeignKey(Product, on_delete=models.PROTECT)
     price = models.DecimalField(
@@ -39,6 +44,11 @@ class StoreProduct(models.Model):
         decimal_places=2,
         validators=[MinValueValidator(Decimal('0.01'))],
     )
+    price_type = models.CharField(max_length=10, choices=PriceType.choices, default=PriceType.REGULAR)
+    package_size = models.CharField(max_length=100, blank=True)
+    source_url = models.URLField(max_length=500, blank=True)
+    valid_from = models.DateField(null=True, blank=True)
+    valid_until = models.DateField(null=True, blank=True)
 
     class Meta:
         constraints = [

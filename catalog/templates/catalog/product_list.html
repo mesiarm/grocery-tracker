@@ -1,35 +1,85 @@
-<!doctype html>
-<html lang="sk">
-<head>
-    <meta charset="utf-8">
-    <title>Produkty | GroceryTracker</title>
-</head>
-<body>
-    <nav><a href="{% url 'store-list' %}">Obchody</a> | <a href="{% url 'product-list' %}">Produkty</a></nav>
-    <h1>Produkty</h1>
-    <form method="get" action="{% url 'product-list' %}">
-        <label for="q">Názov produktu</label>
-        <input id="q" name="q" type="search" value="{{ query }}">
-        <button type="submit">Hľadať</button>
-    </form>
-    {% for product in products %}
-        <section>
-            <h2><a href="{% url 'product-detail' product.pk %}">{{ product.name }}</a></h2>
-            <p>Kategória: {{ product.category.name }}</p>
-            <ul>
-                {% for offer in product.offers %}
-                    <li>{{ offer.store.name }}: {{ offer.price }} €</li>
-                {% empty %}
-                    <li>Zatiaľ nemáme cenu z obchodu.</li>
+{% extends 'catalog/base.html' %}
+
+{% block title %}Porovnanie cien | GroceryTracker{% endblock %}
+
+{% block content %}
+<header class="page-heading">
+    <p class="eyebrow">Jednoduché porovnanie cien</p>
+    <h1>Porovnanie cien</h1>
+    <p>Vyhľadaj potravinu a pozri si ceny na jednom mieste.</p>
+</header>
+
+<div class="comparison-layout">
+    <aside class="filter-panel" aria-label="Filtrovanie podľa kategórie">
+        <h2>Kategórie</h2>
+        <a class="filter-link{% if not selected_category %} is-active{% endif %}" href="{% url 'product-list' %}{% if query %}?q={{ query|urlencode }}{% endif %}"{% if not selected_category %} aria-current="true"{% endif %}>Všetky produkty</a>
+        {% for category in categories %}
+            <a class="filter-link{% if selected_category.pk == category.pk %} is-active{% endif %}" href="{% url 'product-list' %}?category={{ category.pk }}{% if query %}&amp;q={{ query|urlencode }}{% endif %}"{% if selected_category.pk == category.pk %} aria-current="true"{% endif %}>{{ category.name }}</a>
+        {% endfor %}
+    </aside>
+
+    <section class="comparison-results" aria-label="Výsledky porovnania">
+        <form class="search-form" method="get" action="{% url 'product-list' %}">
+            <label for="q">Názov produktu</label>
+            <div class="search-controls">
+                <input id="q" name="q" type="search" value="{{ query }}" placeholder="Napríklad mlieko">
+                {% if selected_category %}<input type="hidden" name="category" value="{{ selected_category.pk }}">{% endif %}
+                <button type="submit">Hľadať</button>
+            </div>
+        </form>
+
+        <div class="results-heading">
+            <h2>Produkty</h2>
+            <span>Počet produktov: {{ rows|length }}</span>
+        </div>
+
+        {% if rows %}
+            <div class="table-scroll">
+                <table class="price-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Produkt</th>
+                            {% for store in stores %}<th scope="col">{{ store.name }}</th>{% endfor %}
+                            <th scope="col">Najnižšia cena</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in rows %}
+                            <tr>
+                                <th scope="row"><a href="{% url 'product-detail' row.product.pk %}">{{ row.product.name }}</a><small>{{ row.product.category.name }}</small></th>
+                                {% for offer in row.cells %}
+                                    <td>{% if offer %}<span class="price-cell">{{ offer.price|floatformat:2 }} €<small>{{ offer.get_price_type_display }}{% if offer.package_size %} · {{ offer.package_size }}{% endif %}{% if offer.valid_until %} · do {{ offer.valid_until|date:"j. n. Y" }}{% endif %}</small></span>{% else %}—{% endif %}</td>
+                                {% endfor %}
+                                <td class="best-price">{% if row.best_offer %}{{ row.best_offer.price|floatformat:2 }} €{% else %}—{% endif %}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="mobile-results">
+                {% for row in rows %}
+                    <article class="mobile-product-card">
+                        <h3><a href="{% url 'product-detail' row.product.pk %}">{{ row.product.name }}</a></h3>
+                        <p>{{ row.product.category.name }}</p>
+                        {% for offer in row.product.offers %}
+                            <div class="mobile-offer{% if forloop.first %} is-best{% endif %}"><span>{{ offer.store.name }}<small>{{ offer.get_price_type_display }}{% if offer.package_size %} · {{ offer.package_size }}{% endif %}{% if offer.valid_until %} · do {{ offer.valid_until|date:"j. n. Y" }}{% endif %}</small></span><strong>{{ offer.price|floatformat:2 }} €</strong></div>
+                        {% empty %}
+                            <p>Zatiaľ nemáme aktuálnu cenu.</p>
+                        {% endfor %}
+                    </article>
                 {% endfor %}
-            </ul>
-        </section>
-    {% empty %}
-        {% if query %}
-            <p>Pre „{{ query }}“ sa nenašli žiadne produkty.</p>
+            </div>
         {% else %}
-            <p>Zatiaľ nie sú pridané žiadne produkty.</p>
+            <div class="empty-state">
+                {% if query or selected_category %}
+                    <h3>Nenašli sa žiadne produkty</h3>
+                    <p>Skús zmeniť hľadaný výraz alebo kategóriu.</p>
+                {% else %}
+                    <h3>Zatiaľ tu nie sú produkty</h3>
+                    <p>Prvý produkt môžeš pridať cez administráciu.</p>
+                {% endif %}
+            </div>
         {% endif %}
-    {% endfor %}
-</body>
-</html>
+    </section>
+</div>
+{% endblock %}

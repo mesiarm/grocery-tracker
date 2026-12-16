@@ -23,6 +23,6 @@ class StoreAdmin(admin.ModelAdmin):
 
 @admin.register(StoreProduct)
 class StoreProductAdmin(admin.ModelAdmin):
-    list_display = ('product', 'store', 'price')
-    list_filter = ('store',)
+    list_display = ('product', 'store', 'price', 'price_type', 'valid_until')
+    list_filter = ('store', 'price_type')
     search_fields = ('product__name', 'store__name')
