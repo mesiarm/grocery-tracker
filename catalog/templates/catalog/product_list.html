@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="sk">
+<head>
+    <meta charset="utf-8">
+    <title>Produkty | GroceryTracker</title>
+</head>
+<body>
+    <nav><a href="{% url 'store-list' %}">Obchody</a> | <a href="{% url 'product-list' %}">Produkty</a></nav>
+    <h1>Produkty</h1>
+    <form method="get" action="{% url 'product-list' %}">
+        <label for="q">Názov produktu</label>
+        <input id="q" name="q" type="search" value="{{ query }}">
+        <button type="submit">Hľadať</button>
+    </form>
+    {% for product in products %}
+        <section>
+            <h2><a href="{% url 'product-detail' product.pk %}">{{ product.name }}</a></h2>
+            <p>Kategória: {{ product.category.name }}</p>
+            <ul>
+                {% for offer in product.offers %}
+                    <li>{{ offer.store.name }}: {{ offer.price }} €</li>
+                {% empty %}
+                    <li>Zatiaľ nemáme cenu z obchodu.</li>
+                {% endfor %}
+            </ul>
+        </section>
+    {% empty %}
+        {% if query %}
+            <p>Pre „{{ query }}“ sa nenašli žiadne produkty.</p>
+        {% else %}
+            <p>Zatiaľ nie sú pridané žiadne produkty.</p>
+        {% endif %}
+    {% endfor %}
+</body>
+</html>

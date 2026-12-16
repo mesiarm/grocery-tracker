@@ -82,7 +82,9 @@ docker compose run --rm web python manage.py migrate
 docker compose up -d
 ```
 
-Zoznam obchodov bude dostupný na `http://localhost:8000/stores/`.
+Zoznam obchodov je na `http://localhost:8000/stores/` a produkty s cenami
+na `http://localhost:8000/products/`. Produkty možno hľadať podľa názvu,
+napríklad na `http://localhost:8000/products/?q=mlieko`.
 Databáza SQLite je uložená v Docker volume `sqlite_data`, takže zostane zachovaná
 aj po zastavení kontajnera príkazom `docker compose down`.
 

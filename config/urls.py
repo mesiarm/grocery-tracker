@@ -20,6 +20,6 @@ from django.views.generic import RedirectView
 
 urlpatterns = [
     path('', RedirectView.as_view(pattern_name='store-list', permanent=False)),
-    path('stores/', include('catalog.urls')),
+    path('', include('catalog.urls')),
     path('admin/', admin.site.urls),
 ]

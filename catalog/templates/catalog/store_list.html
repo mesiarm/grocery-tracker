@@ -5,6 +5,7 @@
     <title>Obchody | GroceryTracker</title>
 </head>
 <body>
+    <nav><a href="{% url 'store-list' %}">Obchody</a> | <a href="{% url 'product-list' %}">Produkty</a></nav>
     <h1>Obchody</h1>
     <ul>
         {% for store in stores %}
