@@ -54,8 +54,16 @@
                                 {% if item.saving is not None %}<p class="saving">{% if item.saving %}{{ item.best.0.offer.store.name }} o {{ item.saving|floatformat:2 }} €/{{ item.best.0.unit }} lacnejšie{% else %}Rovnaká cena za {{ item.best.0.unit }}{% endif %}</p>{% endif %}
                                 {% for row in item.best %}
                                     <a class="card-offer{% if forloop.first %} is-best{% endif %}"{% if row.offer.source_url %} href="{{ row.offer.source_url }}" target="_blank" rel="noopener noreferrer" title="Otvoriť ponuku na webe obchodu {{ row.offer.store.name }}"{% endif %}>
-                                        <span><span class="store-name">{{ row.offer.store.name }}{% if row.offer.source_url %} ↗{% endif %}</span><small>{% if item.count > 1 %}{{ row.product.name|truncatechars:40 }}<br>{% endif %}{% if row.offer.package_size %}{{ row.offer.package_size }} · {% endif %}{{ row.offer.price|floatformat:2 }} €</small></span>
-                                        {% if row.unit_price is not None %}<strong>{{ row.unit_price|floatformat:2 }} €<small>/{{ row.unit }}</small></strong>{% else %}<strong>{{ row.offer.price|floatformat:2 }} €</strong>{% endif %}
+                                        <span class="offer-head">
+                                            <span class="store-name">{{ row.offer.store.name }}{% if row.offer.source_url %} ↗{% endif %}</span>
+                                            {% if row.unit_price is not None %}<strong>{{ row.unit_price|floatformat:2 }} €<small>/{{ row.unit }}</small></strong>{% else %}<strong>{{ row.offer.price|floatformat:2 }} €</strong>{% endif %}
+                                        </span>
+                                        {% if 'z akcneletaky.sk' in row.product.name %}
+                                            <small class="offer-info">leták · akcneletaky.sk</small>
+                                        {% else %}
+                                            {% if item.count > 1 %}<small class="offer-info offer-name">{{ row.product.name }}</small>{% endif %}
+                                            <small class="offer-info">{% if row.offer.package_size %}{{ row.offer.package_size }} · {% endif %}{{ row.offer.price|floatformat:2 }} €</small>
+                                        {% endif %}
                                     </a>
                                 {% endfor %}
                                 {% if item.hidden %}<a class="more-offers" href="{% url 'product-detail' item.product.pk %}">+ ďalšie ponuky ({{ item.hidden }})</a>{% endif %}
