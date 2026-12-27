@@ -49,7 +49,7 @@ class BillaImporterTest(SimpleTestCase):
 class KauflandImporterTest(SimpleTestCase):
     def test_reads_food_offers_available_without_card(self):
         dates = {'dateFrom': '2026-12-25', 'dateTo': '2026-12-31'}
-        milk = {'offerId': '1', 'title': 'Mlieko', 'unit': '1 l', 'formattedPrice': '0,89', **dates}
+        milk = {'offerId': '1', 'klNr': '00033', 'title': 'Mlieko', 'unit': '1 l', 'formattedPrice': '0,89', **dates}
         club = {'offerId': '2', 'title': 'Klub', 'loyaltyFormattedPrice': '0,50', **dates}
         data = {'component': 'OfferTemplate', 'props': {'offerData': {'cycles': [{'categories': [
             {'name': '03_Čerstvé', 'offers': [milk, club]},
@@ -62,4 +62,5 @@ class KauflandImporterTest(SimpleTestCase):
         self.assertEqual([offer.name for offer in offers], ['Mlieko (1 l)'])
         self.assertEqual(offers[0].price, Decimal('0.89'))
         self.assertEqual(offers[0].category, 'Mliečne výrobky a vajcia')
+        self.assertIn('kloffer-articleID=00033', offers[0].source_url)
         self.assertEqual(skipped, 1)

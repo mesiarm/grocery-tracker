@@ -23,6 +23,24 @@ class Product(models.Model):
     def __str__(self):
         return self.name
 
+    @property
+    def thumbnail_url(self):
+        """Malý obrázok do zoznamu; originály majú aj vyše 1 MB."""
+        return self._sized_image('-small', 'JGstbGVnYWN5LW9uc2l0ZS0yJA==')
+
+    @property
+    def detail_image_url(self):
+        return self._sized_image('-medium', 'JGstbGVnYWN5LW9uc2l0ZS0zJA==')
+
+    def _sized_image(self, billa_suffix, kaufland_preset):
+        url = self.image_url
+        # BILLA má veľkosť v názve súboru, Kaufland v parametri adresy.
+        if 'commercetools.com/' in url and url.endswith(('.png', '.jpg')):
+            return f'{url[:-4]}{billa_suffix}{url[-4:]}'
+        if 'kaufland.media.schwarz/' in url and '?' not in url:
+            return f'{url}?{kaufland_preset}'
+        return url
+
 
 class Store(models.Model):
     name = models.CharField(max_length=100, unique=True)

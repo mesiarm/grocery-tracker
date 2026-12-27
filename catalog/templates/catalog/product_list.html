@@ -12,9 +12,9 @@
 <div class="comparison-layout">
     <aside class="filter-panel" aria-label="Filtrovanie podľa kategórie">
         <h2>Kategórie</h2>
-        <a class="filter-link{% if not selected_category %} is-active{% endif %}" href="{% url 'product-list' %}{% if query %}?q={{ query|urlencode }}{% endif %}"{% if not selected_category %} aria-current="true"{% endif %}>Všetky produkty</a>
+        <a class="filter-link{% if not selected_category %} is-active{% endif %}" href="{% url 'product-list' %}?q={{ query|urlencode }}{% if only_matched %}&amp;multi=1{% endif %}"{% if not selected_category %} aria-current="true"{% endif %}>Všetky produkty</a>
         {% for group in groups %}
-            <a class="filter-link{% if selected_category.pk == group.category.pk %} is-active{% endif %}" href="{% url 'product-list' %}?category={{ group.category.pk }}{% if query %}&amp;q={{ query|urlencode }}{% endif %}"{% if selected_category.pk == group.category.pk %} aria-current="true"{% endif %}>{{ group.category.name }} <span class="filter-count">{{ group.products|length }}</span></a>
+            <a class="filter-link{% if selected_category.pk == group.category.pk %} is-active{% endif %}" href="{% url 'product-list' %}?category={{ group.category.pk }}{% if query %}&amp;q={{ query|urlencode }}{% endif %}{% if only_matched %}&amp;multi=1{% endif %}"{% if selected_category.pk == group.category.pk %} aria-current="true"{% endif %}>{{ group.category.name }} <span class="filter-count">{{ group.items|length }}</span></a>
         {% endfor %}
     </aside>
 
@@ -28,26 +28,35 @@
             </div>
         </form>
 
+        <p class="match-toggle">
+            {% if only_matched %}
+                <a href="?q={{ query|urlencode }}{% if selected_category %}&amp;category={{ selected_category.pk }}{% endif %}">← Zobraziť všetky produkty</a>
+            {% else %}
+                <a href="?multi=1&amp;q={{ query|urlencode }}{% if selected_category %}&amp;category={{ selected_category.pk }}{% endif %}">Len porovnateľné vo viacerých obchodoch ({{ matched_count }})</a>
+            {% endif %}
+        </p>
+
         {% if shown_groups %}
             <p class="results-count">Počet produktov: {{ total }}</p>
             {% for group in shown_groups %}
                 <section class="category-section" aria-labelledby="category-{{ group.category.pk }}">
                     <div class="results-heading">
                         <h2 id="category-{{ group.category.pk }}">{{ group.category.name }}</h2>
-                        <span>{{ group.products|length }}</span>
+                        <span>{{ group.items|length }}</span>
                     </div>
                     <div class="product-grid">
-                        {% for product in group.products %}
-                            <article class="product-card">
-                                <a class="product-image" href="{% url 'product-detail' product.pk %}" tabindex="-1" aria-hidden="true">
-                                    {% if product.image_url %}<img src="{{ product.image_url }}" alt="" loading="lazy" referrerpolicy="no-referrer">{% else %}<span>bez obrázka</span>{% endif %}
+                        {% for item in group.items %}
+                            <article class="product-card{% if item.best|length > 1 %} is-matched{% endif %}">
+                                <a class="product-image" href="{% url 'product-detail' item.product.pk %}" tabindex="-1" aria-hidden="true">
+                                    {% if item.image_url %}<img src="{{ item.image_url }}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">{% else %}<span>bez obrázka</span>{% endif %}
                                 </a>
-                                <h3><a href="{% url 'product-detail' product.pk %}">{{ product.name }}</a></h3>
-                                {% for offer in product.offers %}
-                                    <div class="card-offer{% if forloop.first %} is-best{% endif %}">
-                                        <span>{{ offer.store.name }}<small>{% if offer.package_size %}{{ offer.package_size }}{% endif %}{% if offer.valid_until %} · do {{ offer.valid_until|date:"j. n." }}{% endif %}</small></span>
-                                        <strong>{{ offer.price|floatformat:2 }} €</strong>
-                                    </div>
+                                <h3><a href="{% url 'product-detail' item.product.pk %}">{{ item.name }}</a>{% if item.count > 1 %}<small>Počet ponúk: {{ item.rows|length }}</small>{% endif %}</h3>
+                                {% if item.saving is not None %}<p class="saving">{% if item.saving %}{{ item.best.0.offer.store.name }} o {{ item.saving|floatformat:2 }} €/{{ item.best.0.unit }} lacnejšie{% else %}Rovnaká cena za {{ item.best.0.unit }}{% endif %}</p>{% endif %}
+                                {% for row in item.best %}
+                                    <a class="card-offer{% if forloop.first %} is-best{% endif %}"{% if row.offer.source_url %} href="{{ row.offer.source_url }}" target="_blank" rel="noopener noreferrer" title="Otvoriť ponuku na webe obchodu {{ row.offer.store.name }}"{% endif %}>
+                                        <span><span class="store-name">{{ row.offer.store.name }}{% if row.offer.source_url %} ↗{% endif %}</span><small>{% if item.count > 1 %}{{ row.product.name|truncatechars:40 }}<br>{% endif %}{% if row.offer.package_size %}{{ row.offer.package_size }} · {% endif %}{{ row.offer.price|floatformat:2 }} €</small></span>
+                                        {% if row.unit_price is not None %}<strong>{{ row.unit_price|floatformat:2 }} €<small>/{{ row.unit }}</small></strong>{% else %}<strong>{{ row.offer.price|floatformat:2 }} €</strong>{% endif %}
+                                    </a>
                                 {% endfor %}
                             </article>
                         {% endfor %}

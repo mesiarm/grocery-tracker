@@ -1,9 +1,12 @@
+from collections import Counter
+
 from django.db.models import Prefetch, Q
 from django.db.models.functions import Lower
 from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
 
 from . import categories
+from .grouping import group_products, unit_price
 from .models import Category, Product, Store, StoreProduct
 
 
@@ -19,24 +22,64 @@ def products_with_offers():
         queryset=StoreProduct.objects.filter(
             Q(valid_from__isnull=True) | Q(valid_from__lte=today),
             Q(valid_until__isnull=True) | Q(valid_until__gte=today),
-        ).select_related('store').order_by('price', 'store__name'),
+        ).select_related('store', 'product').order_by('price', 'store__name'),
         to_attr='offers',
     )
     return Product.objects.select_related('category').prefetch_related(offers)
 
 
+def comparison_items():
+    """Karty porovnania: jeden druh produktu (alebo nezaradený produkt)."""
+    products = [p for p in products_with_offers().order_by(Lower('name')) if p.offers]
+    items = []
+    for label, members in group_products(products):
+        rows = []
+        for product in members:
+            for offer in product.offers:
+                value, unit = unit_price(offer.price, offer.package_size)
+                rows.append({
+                    'offer': offer, 'product': product,
+                    'unit_price': value, 'unit': unit,
+                })
+        rows.sort(key=lambda r: (r['unit_price'] or r['offer'].price, r['offer'].price))
+        cheapest = {}
+        for row in rows:
+            cheapest.setdefault(row['offer'].store_id, row)
+        best = list(cheapest.values())
+        saving = None
+        if len(best) > 1 and best[0]['unit_price'] is not None:
+            saving = best[1]['unit_price'] - best[0]['unit_price']
+        single = len(members) == 1
+        image = next((r['product'] for r in rows if r['product'].image_url), None)
+        items.append({
+            'name': members[0].name if single else label,
+            'product': rows[0]['product'],
+            'category': Counter(p.category for p in members).most_common(1)[0][0],
+            'ids': {p.pk for p in members},
+            'names': [p.name for p in members] + ([label] if label else []),
+            'count': len(members),
+            'image_url': image.thumbnail_url if image else '',
+            'rows': rows,
+            'best': best,
+            'saving': saving,
+        })
+    return sorted(items, key=lambda item: item['name'].lower())
+
+
 def product_list(request):
     query = request.GET.get('q', '').strip()
     category_id = request.GET.get('category', '')
+    only_matched = request.GET.get('multi') == '1'
 
-    products = products_with_offers().order_by(Lower('name'))
+    items = comparison_items()
     if query:
-        products = products.filter(name__icontains=query)
-    # Produkty bez platnej ponuky nemá zmysel porovnávať.
+        items = [i for i in items if any(query.casefold() in n.casefold() for n in i['names'])]
+    matched_count = sum(len(i['best']) > 1 for i in items)
+    if only_matched:
+        items = [i for i in items if len(i['best']) > 1]
     by_category = {}
-    for product in products:
-        if product.offers:
-            by_category.setdefault(product.category, []).append(product)
+    for item in items:
+        by_category.setdefault(item['category'], []).append(item)
 
     def position(category):
         if category.name in categories.ORDER:
@@ -44,7 +87,7 @@ def product_list(request):
         return len(categories.ORDER), category.name
 
     groups = [
-        {'category': category, 'products': by_category[category]}
+        {'category': category, 'items': by_category[category]}
         for category in sorted(by_category, key=position)
     ]
     selected_category = None
@@ -56,7 +99,9 @@ def product_list(request):
         'active_page': 'products',
         'groups': groups,
         'shown_groups': shown,
-        'total': sum(len(g['products']) for g in shown),
+        'total': sum(len(g['items']) for g in shown),
+        'matched_count': matched_count,
+        'only_matched': only_matched,
         'selected_category': selected_category,
         'query': query,
     })
@@ -64,7 +109,9 @@ def product_list(request):
 
 def product_detail(request, product_id):
     product = get_object_or_404(products_with_offers(), pk=product_id)
+    item = next((i for i in comparison_items() if product.pk in i['ids']), None)
     return render(request, 'catalog/product_detail.html', {
         'product': product,
+        'item': item,
         'active_page': 'products',
     })

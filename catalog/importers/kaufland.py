@@ -62,7 +62,10 @@ def parse_overview(html, today):
                     name=name[:200],
                     package_size=package_size,
                     price=Decimal(item['formattedPrice'].replace(' ', '').replace(',', '.')),
-                    source_url=source_url,
+                    # S číslom artikla Kaufland otvorí priamo detail ponuky.
+                    source_url=source_url + (
+                        f'&kloffer-articleID={quote(item["klNr"])}' if item.get('klNr') else ''
+                    ),
                     is_promotion=bool(item.get('formattedOldPrice')),
                     valid_from=valid_from,
                     valid_until=valid_until,

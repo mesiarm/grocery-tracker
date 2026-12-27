@@ -48,8 +48,7 @@ spúšťaj s rozumnou frekvenciou.
 
 | URL | Stránka |
 |---|---|
-| `/` | Dashboard |
-| `/products/` | Vyhľadávanie a filtrovanie potravín |
+| `/` | Porovnanie cien, vyhľadávanie a filtrovanie |
 | `/products/<id>/` | Porovnanie cien a graf histórie |
 | `/stores/` | Obchodné reťazce |
 | `/deals/` | Aktuálne akcie |
@@ -82,8 +81,8 @@ docker compose up -d
 ```
 
 Zoznam obchodov je na `http://localhost:8000/stores/` a produkty s cenami
-na `http://localhost:8000/products/`. Produkty možno hľadať podľa názvu,
-napríklad na `http://localhost:8000/products/?q=mlieko`.
+na `http://localhost:8000/`. Produkty možno hľadať podľa názvu,
+napríklad na `http://localhost:8000/?q=mlieko`.
 Databáza SQLite je uložená v Docker volume `sqlite_data`, takže zostane zachovaná
 aj po zastavení kontajnera príkazom `docker compose down`.
 

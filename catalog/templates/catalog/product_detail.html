@@ -1,21 +1,20 @@
 {% extends 'catalog/base.html' %}
 
-{% block title %}{{ product.name }} | GroceryTracker{% endblock %}
+{% block title %}{{ item.name|default:product.name }} | GroceryTracker{% endblock %}
 
 {% block content %}
 <a class="back-link" href="{% url 'product-list' %}">← Späť na porovnanie</a>
 <header class="page-heading detail-heading">
-    <p class="eyebrow">{{ product.category.name }}</p>
-    <h1>{{ product.name }}</h1>
-    <p>Ceny v jednotlivých obchodoch.</p>
+    <p class="eyebrow">{{ item.category.name|default:product.category.name }}</p>
+    <h1>{{ item.name|default:product.name }}</h1>
+    <p>Od najnižšej ceny za jednotku množstva.</p>
 </header>
 <section class="detail-panel" aria-label="Ceny produktu">
-    {% if product.image_url %}<img class="detail-image" src="{{ product.image_url }}" alt="{{ product.name }}" referrerpolicy="no-referrer">{% endif %}
-    <h2>Ceny v obchodoch</h2>
-    {% for offer in product.offers %}
+    {% for row in item.rows %}
         <div class="detail-offer{% if forloop.first %} is-best{% endif %}">
-            <span>{{ offer.store.name }}{% if forloop.first %}<small>Najnižšia cena</small>{% endif %}<span class="offer-meta">{{ offer.get_price_type_display }}{% if offer.package_size %} · {{ offer.package_size }}{% endif %}{% if offer.valid_from and offer.valid_until %}<br>Platí {{ offer.valid_from|date:"j. n. Y" }} – {{ offer.valid_until|date:"j. n. Y" }}{% endif %}{% if offer.source_url %}<br><a href="{{ offer.source_url }}">Zdroj ponuky ↗</a>{% endif %}</span></span>
-            <strong>{{ offer.price|floatformat:2 }} €</strong>
+            {% if row.product.image_url %}<img class="offer-image" src="{{ row.product.thumbnail_url }}" alt="" loading="lazy" referrerpolicy="no-referrer">{% else %}<span class="offer-image"></span>{% endif %}
+            <span class="offer-text">{{ row.product.name }}<span class="offer-meta">{{ row.offer.store.name }} · {{ row.offer.get_price_type_display }}{% if row.offer.package_size %} · {{ row.offer.package_size }}{% endif %}{% if row.offer.valid_until %} · do {{ row.offer.valid_until|date:"j. n. Y" }}{% endif %}{% if row.offer.source_url %} · <a href="{{ row.offer.source_url }}">zdroj ↗</a>{% endif %}</span></span>
+            <span class="offer-price"><strong>{{ row.offer.price|floatformat:2 }} €</strong>{% if row.unit_price is not None %}<span class="offer-meta">{{ row.unit_price|floatformat:2 }} €/{{ row.unit }}</span>{% endif %}</span>
         </div>
     {% empty %}
         <p>Zatiaľ nemáme aktuálnu cenu.</p>
