@@ -37,13 +37,18 @@ TYPES = [
     ('Šunka', r'sunk'),
     ('Jaternice', r'jaternic'),
     # mliečne
-    ('Jogurtové a zakysané nápoje', r'acidko|actimel|activia|kefir'),
+    ('Rastlinné nápoje', r'alpro.*napoj'),
+    ('Mliečne dezerty', r'pribinacek|zott monte|muller riso|danone fantasia|rajo mnam'),
+    ('Jogurtové a zakysané nápoje', r'acidko|actimel|activia|kefir|zakysanka|mullermilch'),
     ('Tavené a roztierateľné syry', r'taven|karick|syrokrem|bambino'),
-    ('Hermelín', r'hermel|hermin'),
+    ('Hermelín', r'hermel|hermin|encian|plesnivec'),
     ('Parenica a oštiepok', r'parenic|ostiepok'),
     ('Čerstvé a krémové syry', r'cerstvy syr|cottage|mascarpone|rondele'),
+    ('Mozzarella', r'mozzarell'),
     ('Tvrdé a polotvrdé syry', r'eidam|leerdammer|tekovsk|chilli syr|cisarsky syr|niva'),
-    ('Jogurty', r'jogurt|lipanek|olmici'),
+    ('Jogurty', r'jogurt|jog\.|jogobella|lipanek|olmici'),
+    ('Vajcia', r'\bvajcia\b'),
+    ('Maslo a margarín', r'^(?!.*telov).*(\bmaslo\b|margarin|^flora|palmarin|^hera\b)'),
     ('Smotana', r'smotana(?!.*jogurt)'),
     ('Tvaroh a tvarohové dezerty', r'tvaroh(?!-)(?!.*tasticka)|termix'),
     ('Telové mlieka', r'telove mlieko'),
@@ -93,17 +98,18 @@ TYPES = [
     ('Sirupy', r'sirup(?!.*cakank)'),
     ('Džúsy', r'stava'),
     # ovocie a zelenina
-    ('Banány', r'banan'),
+    ('Banány', r'^banan'),
     ('Jablká', r'jablk(?!.*(granat|naplno))(?<!granatove jablk)'),
-    ('Pomaranče', r'pomaranc(?!.*mandla)'),
+    ('Pomaranče', r'^pomaranc'),
     ('Mandarínky', r'mandarin'),
     ('Citróny', r'citrony'),
     ('Hrozno', r'hrozno(?!.*napoj)'),
+    ('Baby ananás', r'^ananas baby'),
     ('Ananás', r'^ananas'),
     ('Zemiaky', r'^(?!.*sladk).*zemiaky'),
     ('Paradajky', r'^paradajky'),
     ('Paprika', r'^paprika|kapia'),
-    ('Mango', r'mango'),
+    ('Mango', r'^mango'),
     ('Šalát ľadový', r'salat ladovy'),
     # drogéria
     ('Hygienické vložky', r'always'),
@@ -149,12 +155,16 @@ def quantity(package_size):
     return (amount, unit) if amount else None
 
 
-def unit_price(price, package_size):
+def unit_price(price, package_size, name=''):
     """Cena za kg, liter alebo kus a jednotka; (None, None), ak množstvo nepoznáme."""
     size = quantity(package_size)
     if size is None:
         return None, None
-    return (price / size[0]).quantize(Decimal('0.01'), ROUND_HALF_UP), size[1]
+    amount, unit = size
+    # Polovica ananásu či melóna sa predáva ako "1 ks".
+    if unit == 'ks' and re.search(r'polovica|polka|\b1/2\b', plain(name)):
+        amount /= 2
+    return (price / amount).quantize(Decimal('0.01'), ROUND_HALF_UP), unit
 
 
 def group_products(products):

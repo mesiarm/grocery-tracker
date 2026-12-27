@@ -72,6 +72,7 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid 
 a.card-offer { text-decoration: none; }
 a.card-offer[href]:hover { background: var(--green-soft); }
 a.card-offer[href]:hover .store-name { text-decoration: underline; }
+.more-offers { padding-top: 8px; color: var(--green); font-size: 12px; font-weight: 700; }
 .card-offer small { display: block; color: var(--muted); font-size: 11px; font-weight: 400; }
 .card-offer strong { white-space: nowrap; font-size: 16px; font-variant-numeric: tabular-nums; }
 .card-offer.is-best strong { color: var(--green); font-size: 18px; }
@@ -79,7 +80,6 @@ a.card-offer[href]:hover .store-name { text-decoration: underline; }
 .match-toggle a { color: var(--green); }
 .product-card.is-matched { border: 2px solid var(--green); }
 .saving { align-self: flex-start; margin: 0 0 8px; padding: 3px 8px; border-radius: 7px; background: var(--green-soft); color: var(--green); font-size: 12px; font-weight: 750; }
-.product-card h3 small { display: block; margin-top: 2px; color: var(--muted); font-size: 11px; font-weight: 400; }
 .card-offer strong small { display: inline; font-size: 11px; font-weight: 600; }
 .card-offer > span { min-width: 0; overflow-wrap: anywhere; }
 .offer-image { flex: 0 0 56px; width: 56px; height: 56px; object-fit: contain; }

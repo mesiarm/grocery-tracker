@@ -25,6 +25,11 @@ class UnitPriceTest(SimpleTestCase):
             with self.subTest(size=size):
                 self.assertEqual(unit_price(Decimal(price), size), (Decimal(expected), unit))
 
+    def test_half_counts_as_half_a_piece(self):
+        price = unit_price(Decimal('1.29'), '1 ks', 'ANANÁS KRÁJANÝ POLOVICA')
+
+        self.assertEqual(price, (Decimal('2.58'), 'ks'))
+
     def test_unknown_size_has_no_unit_price(self):
         self.assertEqual(unit_price(Decimal('1'), '1 zväzok'), (None, None))
 

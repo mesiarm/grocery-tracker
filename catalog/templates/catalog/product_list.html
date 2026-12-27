@@ -50,7 +50,7 @@
                                 <a class="product-image" href="{% url 'product-detail' item.product.pk %}" tabindex="-1" aria-hidden="true">
                                     {% if item.image_url %}<img src="{{ item.image_url }}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">{% else %}<span>bez obrázka</span>{% endif %}
                                 </a>
-                                <h3><a href="{% url 'product-detail' item.product.pk %}">{{ item.name }}</a>{% if item.count > 1 %}<small>Počet ponúk: {{ item.rows|length }}</small>{% endif %}</h3>
+                                <h3><a href="{% url 'product-detail' item.product.pk %}">{{ item.name }}</a></h3>
                                 {% if item.saving is not None %}<p class="saving">{% if item.saving %}{{ item.best.0.offer.store.name }} o {{ item.saving|floatformat:2 }} €/{{ item.best.0.unit }} lacnejšie{% else %}Rovnaká cena za {{ item.best.0.unit }}{% endif %}</p>{% endif %}
                                 {% for row in item.best %}
                                     <a class="card-offer{% if forloop.first %} is-best{% endif %}"{% if row.offer.source_url %} href="{{ row.offer.source_url }}" target="_blank" rel="noopener noreferrer" title="Otvoriť ponuku na webe obchodu {{ row.offer.store.name }}"{% endif %}>
@@ -58,6 +58,7 @@
                                         {% if row.unit_price is not None %}<strong>{{ row.unit_price|floatformat:2 }} €<small>/{{ row.unit }}</small></strong>{% else %}<strong>{{ row.offer.price|floatformat:2 }} €</strong>{% endif %}
                                     </a>
                                 {% endfor %}
+                                {% if item.hidden %}<a class="more-offers" href="{% url 'product-detail' item.product.pk %}">+ ďalšie ponuky ({{ item.hidden }})</a>{% endif %}
                             </article>
                         {% endfor %}
                     </div>

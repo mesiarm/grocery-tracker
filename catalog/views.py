@@ -36,7 +36,7 @@ def comparison_items():
         rows = []
         for product in members:
             for offer in product.offers:
-                value, unit = unit_price(offer.price, offer.package_size)
+                value, unit = unit_price(offer.price, offer.package_size, product.name)
                 rows.append({
                     'offer': offer, 'product': product,
                     'unit_price': value, 'unit': unit,
@@ -61,6 +61,7 @@ def comparison_items():
             'image_url': image.thumbnail_url if image else '',
             'rows': rows,
             'best': best,
+            'hidden': len(rows) - len(best),
             'saving': saving,
         })
     return sorted(items, key=lambda item: item['name'].lower())

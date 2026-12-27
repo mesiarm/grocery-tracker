@@ -110,6 +110,17 @@ Ponuky len s Kaufland Card XTRA preskakuje. Oba importy môžeš spúšťať opa
 bez vytvárania duplikátov. Po skončení platnosti sa cena prestane zobrazovať,
 preto treba import spustiť znova. Produkty medzi obchodmi sa zatiaľ nepárujú.
 
+Bežné (nielen akciové) ceny mliečnych výrobkov z BILLA a ponuky Lidl:
+
+```bash
+docker compose exec web python manage.py import_billa_dairy
+docker compose exec web python manage.py import_lidl_offers
+```
+
+Bežné ceny platia v aplikácii 7 dní od importu. Lidl zverejňuje na webe len
+niekoľko ponúk potravín. Tesco automatický prístup odmieta (HTTP 403), preto
+ho nesťahujeme.
+
 ## Databázové tabuľky
 
 -   `stores`

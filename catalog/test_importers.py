@@ -1,10 +1,11 @@
 import json
 from datetime import date
 from decimal import Decimal
+from html import escape
 
 from django.test import SimpleTestCase
 
-from catalog.importers import billa, kaufland
+from catalog.importers import billa, kaufland, lidl
 
 
 def billa_tile(name, price_html):
@@ -64,3 +65,25 @@ class KauflandImporterTest(SimpleTestCase):
         self.assertEqual(offers[0].category, 'Mliečne výrobky a vajcia')
         self.assertIn('kloffer-articleID=00033', offers[0].source_url)
         self.assertEqual(skipped, 1)
+
+
+class LidlImporterTest(SimpleTestCase):
+    def test_reads_current_food_price_without_lidl_plus(self):
+        def item(title, category, start, end):
+            price = {'price': 0.99, 'startDate': start, 'endDateExclusive': end,
+                     'packaging': {'text': 'cena za 1 kg'}}
+            return {'fullTitle': title, 'category': category, 'canonicalUrl': '/p/x/p1',
+                    'regionsPrices': {'1': {'currentPrice': price,
+                                            'currentLidlPlusPrice': {'price': {'price': 0.5}}}}}
+
+        now = ('2026-12-20T23:00Z', '2026-12-27T23:00Z')
+        later = ('2026-12-27T23:00Z', '2027-01-03T23:00Z')
+        data = [item('Mandarínky', 'Food', *now), item('Neskôr', 'Food', *later),
+                item('Vŕtačka', 'Category Manager', *now)]
+        page = f'<div data-grid-data="{escape(json.dumps(data))}"></div>'
+
+        offers = lidl.parse_page(page, date(2026, 12, 27))
+
+        self.assertEqual([offer.name for offer in offers], ['Mandarínky'])
+        self.assertEqual(offers[0].price, Decimal('0.99'))
+        self.assertEqual(offers[0].valid_until, date(2026, 12, 27))
