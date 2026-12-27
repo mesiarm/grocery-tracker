@@ -1,0 +1,2 @@
+# Denný import cien; čas je v časovom pásme servera.
+30 5 * * * root flock -n /run/grocery-import.lock /opt/grocery-tracker/deploy/import.sh >> /var/log/grocery-import.log 2>&1

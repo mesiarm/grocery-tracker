@@ -43,9 +43,14 @@ class Command(BaseCommand):
             raise CommandError('Zo sortimentu BILLA sa nepodarilo načítať nič.')
 
         # Rovnaká cena z letáku už v databáze je aj so skutočnou platnosťou.
-        current = set(StoreProduct.objects.filter(
-            store__name='BILLA', valid_until__gte=today,
-        ).values_list('product__name', 'price'))
+        # Vlastné záznamy (platnosť presne VALID_DAYS) musíme predlžovať.
+        current = {
+            (row.product.name, row.price)
+            for row in StoreProduct.objects.filter(
+                store__name='BILLA', valid_until__gte=today,
+            ).select_related('product')
+            if row.valid_until - row.valid_from != timedelta(days=VALID_DAYS)
+        }
         new = [
             replace(offer, valid_from=today, valid_until=today + timedelta(days=VALID_DAYS))
             for offer in offers.values() if (offer.name, offer.price) not in current

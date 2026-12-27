@@ -131,6 +131,10 @@ docker compose exec web python manage.py import_akcneletaky
 Ide o cudzie spracované dáta bez názvu výrobku; pri každej cene ostáva odkaz
 na zdroj.
 
+Na serveri sa všetky importy spúšťajú denne o 5:30 (čas servera) cez
+[deploy/import.sh](deploy/import.sh) a `/etc/cron.d/grocery-tracker`. Výstup je
+v `/var/log/grocery-import.log`.
+
 ## Databázové tabuľky
 
 -   `stores`
