@@ -5,7 +5,7 @@ from django.db.models.functions import Lower
 from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
 
-from . import categories
+from . import categories, subcategories
 from .grouping import group_products, unit_price
 from .models import Category, Product, Store, StoreProduct
 
@@ -51,10 +51,14 @@ def comparison_items():
             saving = best[1]['unit_price'] - best[0]['unit_price']
         single = len(members) == 1
         image = next((r['product'] for r in rows if r['product'].image_url), None)
+        category = Counter(p.category for p in members).most_common(1)[0][0]
         items.append({
             'name': members[0].name if single else label,
             'product': rows[0]['product'],
-            'category': Counter(p.category for p in members).most_common(1)[0][0],
+            'category': category,
+            'subcategory': subcategories.subcategory(
+                category.name if category else None, label, members[0].name,
+            ),
             'ids': {p.pk for p in members},
             'names': [p.name for p in members] + ([label] if label else []),
             'count': len(members),
@@ -94,13 +98,35 @@ def product_list(request):
     selected_category = None
     if category_id.isdigit():
         selected_category = Category.objects.filter(pk=int(category_id)).first()
-    shown = [g for g in groups if not selected_category or g['category'] == selected_category]
+
+    # Bez vybranej kategórie sú sekciami kategórie, inak jej podkategórie.
+    subs, selected_sub = [], ''
+    if selected_category:
+        members = by_category.get(selected_category, [])
+        by_sub = {}
+        for item in members:
+            by_sub.setdefault(item['subcategory'], []).append(item)
+        subs = [
+            {'title': title, 'items': by_sub[title]}
+            for title in subcategories.order(selected_category.name) if title in by_sub
+        ]
+        selected_sub = request.GET.get('sub', '')
+        if subs:
+            sections = [s for s in subs if not selected_sub or s['title'] == selected_sub]
+        elif members:
+            sections = [{'title': selected_category.name, 'items': members}]
+        else:
+            sections = []
+    else:
+        sections = [{'title': g['category'].name, 'items': g['items']} for g in groups]
 
     return render(request, 'catalog/product_list.html', {
         'active_page': 'products',
         'groups': groups,
-        'shown_groups': shown,
-        'total': sum(len(g['items']) for g in shown),
+        'sections': sections,
+        'subcategories': subs,
+        'selected_sub': selected_sub,
+        'total': sum(len(s['items']) for s in sections),
         'matched_count': matched_count,
         'only_matched': only_matched,
         'selected_category': selected_category,
