@@ -1,4 +1,5 @@
 {% extends 'catalog/base.html' %}
+{% load static %}
 
 {% block title %}Porovnanie cien | GroceryTracker{% endblock %}
 
@@ -36,6 +37,7 @@
             </div>
         </form>
 
+        <div id="results" aria-live="polite">
         <p class="match-toggle">
             {% if only_matched %}
                 <a href="?q={{ query|urlencode }}{% if selected_category %}&amp;category={{ selected_category.pk }}{% endif %}{% if selected_sub %}&amp;sub={{ selected_sub|urlencode }}{% endif %}">← Zobraziť všetky produkty</a>
@@ -91,6 +93,8 @@
                 {% endif %}
             </div>
         {% endif %}
+        </div>
     </section>
 </div>
+<script src="{% static 'catalog/search.js' %}" defer></script>
 {% endblock %}
