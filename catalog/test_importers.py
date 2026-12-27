@@ -5,7 +5,8 @@ from html import escape
 
 from django.test import SimpleTestCase
 
-from catalog.importers import billa, kaufland, lidl
+from catalog.grouping import product_type
+from catalog.importers import akcneletaky, billa, kaufland, lidl
 
 
 def billa_tile(name, price_html):
@@ -87,3 +88,25 @@ class LidlImporterTest(SimpleTestCase):
         self.assertEqual([offer.name for offer in offers], ['Mandarínky'])
         self.assertEqual(offers[0].price, Decimal('0.99'))
         self.assertEqual(offers[0].valid_until, date(2026, 12, 27))
+
+
+class AkcneLetakyImporterTest(SimpleTestCase):
+    def test_takes_cheapest_current_unconditional_price(self):
+        def row(store, validity, price, condition=''):
+            return f'<tr><td>{store}</td><td>{validity}</td><td>{price}</td><td>{condition}</td></tr>'
+
+        current = '27. 12. – 3. 1. 2027'
+        html = '<table class="ak-tabulka"><tbody>' + ''.join([
+            row('Tesco', current, '8,95 €/kg'),
+            row('Tesco', current, '6,76 €/kg'),
+            row('Tesco', current, '4,95 €/kg', 's kartou Clubcard'),
+            row('Tesco', '14. 9. – 20. 9. 2026', '1,00 €/kg'),
+            row('Billa', current, '2,00 €/kg'),
+        ]) + '</tbody></table>'
+
+        best = akcneletaky.parse_page(html, 'maslo', date(2026, 12, 28))
+
+        self.assertEqual(list(best), ['Tesco'])
+        self.assertEqual(best['Tesco'].price, Decimal('6.76'))
+        self.assertEqual(best['Tesco'].valid_from, date(2026, 12, 27))
+        self.assertEqual(product_type(best['Tesco'].name), 'Maslo')

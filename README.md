@@ -121,6 +121,16 @@ Bežné ceny platia v aplikácii 7 dní od importu. Lidl zverejňuje na webe len
 niekoľko ponúk potravín. Tesco automatický prístup odmieta (HTTP 403), preto
 ho nesťahujeme.
 
+Letákové ceny Tesco a Lidl podľa druhu tovaru z
+[akcneletaky.sk](https://www.akcneletaky.sk/) načítaš príkazom:
+
+```bash
+docker compose exec web python manage.py import_akcneletaky
+```
+
+Ide o cudzie spracované dáta bez názvu výrobku; pri každej cene ostáva odkaz
+na zdroj.
+
 ## Databázové tabuľky
 
 -   `stores`

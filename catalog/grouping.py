@@ -48,7 +48,8 @@ TYPES = [
     ('Tvrdé a polotvrdé syry', r'eidam|leerdammer|tekovsk|chilli syr|cisarsky syr|niva'),
     ('Jogurty', r'jogurt|jog\.|jogobella|lipanek|olmici'),
     ('Vajcia', r'\bvajcia\b'),
-    ('Maslo a margarín', r'^(?!.*telov).*(\bmaslo\b|margarin|^flora|palmarin|^hera\b)'),
+    ('Margaríny', r'margarin|^flora|palmarin|^hera\b'),
+    ('Maslo', r'^(?!.*telov).*\bmaslo\b'),
     ('Smotana', r'smotana(?!.*jogurt)'),
     ('Tvaroh a tvarohové dezerty', r'tvaroh(?!-)(?!.*tasticka)|termix'),
     ('Telové mlieka', r'telove mlieko'),
@@ -124,6 +125,9 @@ TYPES = [
     ('Pranie', r'praci|avivaz'),
 ]
 
+# Ceny z letákov bez názvu výrobku nesú druh priamo v názve.
+LEAFLET_MARKER = ' – z akcneletaky.sk, cena za '
+
 UNITS = {'g': ('kg', 1000), 'kg': ('kg', 1), 'ml': ('l', 1000), 'l': ('l', 1),
          'ks': ('ks', 1), 'kus': ('ks', 1), 'kusov': ('ks', 1)}
 QUANTITY_PATTERN = re.compile(
@@ -137,6 +141,8 @@ def plain(text):
 
 
 def product_type(name):
+    if LEAFLET_MARKER in name:
+        return name.split(LEAFLET_MARKER)[0]
     text = ' '.join(plain(name).split())
     return next((label for label, pattern in TYPES if re.search(pattern, text)), None)
 
