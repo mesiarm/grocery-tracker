@@ -91,27 +91,25 @@ Pre prístup do administrácie vytvor používateľa príkazom
 `docker compose exec web python manage.py createsuperuser` a otvor
 `http://localhost:8000/admin/`.
 
-Aktuálne zvýraznené ponuky z verejnej stránky BILLA načítaš príkazom:
+Produkty z aktuálneho letáku BILLA načítaš príkazom:
 
 ```bash
 docker compose exec web python manage.py import_billa_flyer
 ```
 
-Import načíta len produkty v sekcii „Výber z aktuálneho letáku“, nie celý
-leták. Ukladá cenu, veľkosť balenia, obdobie platnosti a odkaz na pôvodnú
-ponuku. Opakované spustenie existujúce záznamy aktualizuje. Po skončení
-platnosti sa cena prestane zobrazovať; na nové ponuky treba import spustiť
-znova. Zatiaľ sa produkty medzi rôznymi obchodmi automaticky nepárujú.
+Import zo stránky letákov zistí platnosť a číslo týždňa a načíta prvých 390
+produktov daného týždňa (nie všetky). Ceny len s BILLA Bonus a pri kúpe viac
+kusov preskakuje.
 
-Aktuálnu sekciu „Ponuka OD DO“ z Kauflandu načítaš príkazom:
+Potraviny a drogériu z aktuálnej ponuky Kauflandu načítaš príkazom:
 
 ```bash
 docker compose exec web python manage.py import_kaufland_flyer
 ```
 
-Import berie cenu dostupnú bez Kaufland Card XTRA. Klubové ceny a položky
-s nejasným alebo podmieneným nákupom preskakuje. Platnosť prečíta z nadpisu
-sekcie. Oba importy môžeš spustiť opakovane bez vytvárania ďalších záznamov.
+Ponuky len s Kaufland Card XTRA preskakuje. Oba importy môžeš spúšťať opakovane
+bez vytvárania duplikátov. Po skončení platnosti sa cena prestane zobrazovať,
+preto treba import spustiť znova. Produkty medzi obchodmi sa zatiaľ nepárujú.
 
 ## Databázové tabuľky
 

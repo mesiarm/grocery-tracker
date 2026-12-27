@@ -1,0 +1,64 @@
+import json
+from datetime import date
+from decimal import Decimal
+
+from django.test import SimpleTestCase
+
+from catalog.importers import billa, kaufland
+
+
+def billa_tile(name, price_html):
+    return f'''
+    <div data-test="product-tile">
+      <a data-test="product-tile-link" href="/produkt/{name}"></a>
+      <h3 data-test="product-title">{name}</h3>
+      <ul data-test="product-information-piece-description"><li>1 l</li></ul>
+      <div data-test="product-price">{price_html}</div>
+    </div>'''
+
+
+def billa_price(value):
+    return f'<span class="ecom-ws-product-price-value__main">{value}</span>'
+
+
+class BillaImporterTest(SimpleTestCase):
+    def test_reads_validity_and_week(self):
+        html = ('<p>Akciová ponuka platí od 30. 12. do 5. 1. 2027</p>'
+                '<a href="x.pdf?name=BILLA_letak_W01_2027.pdf">Stiahnuť</a>')
+
+        valid_from, valid_until, url = billa.parse_leaflet(html)
+
+        self.assertEqual((valid_from, valid_until), (date(2026, 12, 30), date(2027, 1, 5)))
+        self.assertIn('/produkty/kw-012027?', url)
+
+    def test_skips_club_and_multibuy_prices(self):
+        html = (
+            billa_tile('mlieko', billa_price('0,89 €') + '<s>1,09 €</s>')
+            + billa_tile('klub', 's BILLA Bonus' + billa_price('0,69 €'))
+            + billa_tile('multi', 'od 2 ks' + billa_price('1,59 €'))
+        )
+
+        offers, skipped = billa.parse_products(html)
+
+        self.assertEqual([offer.name for offer in offers], ['mlieko'])
+        self.assertEqual(offers[0].price, Decimal('0.89'))
+        self.assertTrue(offers[0].is_promotion)
+        self.assertEqual(skipped, 2)
+
+
+class KauflandImporterTest(SimpleTestCase):
+    def test_reads_food_offers_available_without_card(self):
+        dates = {'dateFrom': '2026-12-25', 'dateTo': '2026-12-31'}
+        milk = {'offerId': '1', 'title': 'Mlieko', 'unit': '1 l', 'formattedPrice': '0,89', **dates}
+        club = {'offerId': '2', 'title': 'Klub', 'loyaltyFormattedPrice': '0,50', **dates}
+        data = {'component': 'OfferTemplate', 'props': {'offerData': {'cycles': [{'categories': [
+            {'name': '03_Čerstvé', 'offers': [milk, club]},
+            {'name': '11_Dom', 'offers': [{**milk, 'offerId': '3'}]},
+        ]}]}}}
+        html = '<script>x = ' + json.dumps(data, separators=(',', ':')) + '</script>'
+
+        offers, skipped = kaufland.parse_overview(html, date(2026, 12, 27))
+
+        self.assertEqual([offer.name for offer in offers], ['Mlieko (1 l)'])
+        self.assertEqual(offers[0].price, Decimal('0.89'))
+        self.assertEqual(skipped, 1)

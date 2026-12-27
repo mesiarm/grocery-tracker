@@ -8,11 +8,16 @@ from bs4 import BeautifulSoup
 
 
 SOURCE_URL = 'https://www.billa.sk/'
+LEAFLET_URL = SOURCE_URL + 'letaky-a-akcie/letaky'
+# Stránky sa sčítavajú: ?page=13 vráti prvých 390 produktov. Pri vyšších číslach
+# BILLA prestáva produkty posielať v HTML.
+PRODUCT_PAGES = 13
 VALIDITY_PATTERN = re.compile(
-    r'(\d{1,2})\.\s*(\d{1,2})\.\s*[-–]\s*'
-    r'(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4})'
+    r'platí od\s+(\d{1,2})\.\s*(\d{1,2})\.\s+do\s+(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4})'
 )
+WEEK_PATTERN = re.compile(r'BILLA_letak_W(\d{2})_(\d{4})')
 PRICE_PATTERN = re.compile(r'(\d[\d\s\u00a0]*,\d{2})\s*€')
+MULTIBUY_PATTERN = re.compile(r'\bod\s+\d+\s*ks\b', re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -21,57 +26,53 @@ class FlyerOffer:
     package_size: str
     price: Decimal
     source_url: str
+    is_promotion: bool
 
 
-def parse_homepage(html):
+def parse_leaflet(html):
+    """Vráti platnosť aktuálneho letáku a adresu jeho produktov."""
     soup = BeautifulSoup(html, 'html.parser')
-    heading = soup.find(
-        lambda tag: tag.name == 'h2' and 'Výber z aktuálneho letáku' in tag.get_text(' ', strip=True)
-    )
-    if heading is None:
-        raise ValueError('Na stránke BILLA chýba sekcia aktuálneho letáku.')
+    validity = VALIDITY_PATTERN.search(' '.join(soup.get_text(' ').split()))
+    week = WEEK_PATTERN.search(str(soup))
+    if validity is None or week is None:
+        raise ValueError('Nepodarilo sa prečítať platnosť alebo číslo letáku BILLA.')
 
-    heading_row = heading.find_parent(class_='ws-row')
-    validity_element = heading_row.select_one('[data-test="cms-text"]') if heading_row else None
-    validity_text = validity_element.get_text(' ', strip=True) if validity_element else ''
-    match = VALIDITY_PATTERN.search(validity_text)
-    if match is None:
-        raise ValueError('Nepodarilo sa prečítať platnosť aktuálneho letáku BILLA.')
-
-    start_day, start_month, end_day, end_month, end_year = map(int, match.groups())
+    start_day, start_month, end_day, end_month, end_year = map(int, validity.groups())
     start_year = end_year - 1 if start_month > end_month else end_year
-    valid_from = date(start_year, start_month, start_day)
-    valid_until = date(end_year, end_month, end_day)
+    products_url = f'{SOURCE_URL}produkty/kw-{week[1]}{week[2]}?page={PRODUCT_PAGES}'
+    return date(start_year, start_month, start_day), date(end_year, end_month, end_day), products_url
 
-    section = heading.find_next('section', class_='ecom-ws-product-promotion')
-    if section is None:
-        raise ValueError('Na stránke BILLA chýbajú produkty aktuálneho letáku.')
 
+def parse_products(html):
+    """Vráti ponuky dostupné bez karty a počet preskočených."""
+    soup = BeautifulSoup(html, 'html.parser')
     offers = []
-    for tile in section.select('[data-test="product-tile"]'):
+    skipped = 0
+    for tile in soup.select('[data-test="product-tile"]'):
         title = tile.select_one('[data-test="product-title"]')
         package = tile.select_one('[data-test="product-information-piece-description"]')
-        price_element = tile.select_one(
-            '[data-test="product-price-type-value"] .ecom-ws-product-price-value__main'
-        )
+        price_box = tile.select_one('[data-test="product-price"]')
         link = tile.select_one('[data-test="product-tile-link"]')
+        price_element = price_box.select_one('.ecom-ws-product-price-value__main') if price_box else None
         if not title or not price_element or not link or not link.get('href'):
-            raise ValueError('Jedna z položiek letáku BILLA nemá názov, cenu alebo odkaz.')
+            skipped += 1
+            continue
 
+        conditions = price_box.get_text(' ', strip=True)
+        club_only = 'BILLA Bonus' in conditions and 'Bežná cena' not in conditions
         price_match = PRICE_PATTERN.search(price_element.get_text(' ', strip=True))
-        if price_match is None:
-            raise ValueError('Jedna z položiek letáku BILLA má neznámy formát ceny.')
-        price = Decimal(price_match.group(1).replace(' ', '').replace('\u00a0', '').replace(',', '.'))
-        if price <= 0:
-            raise ValueError('Jedna z položiek letáku BILLA má neplatnú cenu.')
+        if club_only or MULTIBUY_PATTERN.search(conditions) or price_match is None:
+            skipped += 1
+            continue
 
         offers.append(FlyerOffer(
-            name=title.get_text(' ', strip=True),
-            package_size=package.get_text(' ', strip=True) if package else '',
-            price=price,
+            name=title.get_text(' ', strip=True)[:200],
+            package_size=package.get_text(' ', strip=True)[:100] if package else '',
+            price=Decimal(re.sub(r'\s', '', price_match[1]).replace(',', '.')),
             source_url=urljoin(SOURCE_URL, link['href']),
+            is_promotion=price_box.find('s') is not None,
         ))
 
     if not offers:
-        raise ValueError('Aktuálny leták BILLA neobsahuje žiadne produkty.')
-    return valid_from, valid_until, offers
+        raise ValueError('Stránka letáku BILLA neobsahuje žiadne použiteľné produkty.')
+    return offers, skipped

@@ -18,7 +18,7 @@ class Command(BaseCommand):
         })
         try:
             with urlopen(request, timeout=30) as response:
-                valid_from, valid_until, offers, skipped = parse_overview(
+                offers, skipped = parse_overview(
                     response.read(), timezone.localdate()
                 )
         except (URLError, ValueError) as exc:
@@ -36,16 +36,19 @@ class Command(BaseCommand):
                     product=product,
                     defaults={
                         'price': offer.price,
-                        'price_type': StoreProduct.PriceType.PROMOTION,
+                        'price_type': (
+                            StoreProduct.PriceType.PROMOTION if offer.is_promotion
+                            else StoreProduct.PriceType.REGULAR
+                        ),
                         'package_size': offer.package_size,
                         'source_url': offer.source_url,
-                        'valid_from': valid_from,
-                        'valid_until': valid_until,
+                        'valid_from': offer.valid_from,
+                        'valid_until': offer.valid_until,
                     },
                 )
 
         self.stdout.write(self.style.SUCCESS(
-            f'Kaufland: načítaných {len(offers)} ponúk platných od '
-            f'{valid_from} do {valid_until}; preskočených {skipped} nejasných alebo '
-            'podmienených položiek.'
+            f'Kaufland: načítaných {len(offers)} dnes platných ponúk; '
+            f'preskočených {skipped} položiek dostupných '
+            'len s kartou alebo bez názvu.'
         ))
