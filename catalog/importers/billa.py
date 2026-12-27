@@ -1,3 +1,4 @@
+import json
 import re
 from dataclasses import dataclass
 from datetime import date
@@ -5,6 +6,8 @@ from decimal import Decimal
 from urllib.parse import urljoin
 
 from bs4 import BeautifulSoup
+
+from catalog import categories
 
 
 SOURCE_URL = 'https://www.billa.sk/'
@@ -27,6 +30,10 @@ class FlyerOffer:
     price: Decimal
     source_url: str
     is_promotion: bool
+    category: str
+    image_url: str
+    valid_from: date | None = None
+    valid_until: date | None = None
 
 
 def parse_leaflet(html):
@@ -43,9 +50,39 @@ def parse_leaflet(html):
     return date(start_year, start_month, start_day), date(end_year, end_month, end_day), products_url
 
 
+def product_details(soup):
+    """Obrázok a kľúč kategórie z dát vložených v stránke, podľa slugu produktu."""
+    script = soup.find('script', id='__NUXT_DATA__')
+    if script is None:
+        return {}
+    # Nuxt ukladá hodnoty do jedného zoznamu a objekty na ne odkazujú indexom.
+    data = json.loads(script.string)
+
+    def value(index):
+        item = data[index]
+        if isinstance(item, list) and len(item) == 2 and isinstance(item[0], str):
+            return value(item[1])
+        return item
+
+    details = {}
+    for item in data:
+        if not isinstance(item, dict) or not {'slug', 'images', 'parentCategories'} <= item.keys():
+            continue
+        images = [value(index) for index in value(item['images'])]
+        keys = []
+        for path in value(item['parentCategories']):
+            top = value(value(path)[0])
+            key = value(top['key'])
+            if key.isdigit() and not value(top['slug']).startswith(('leaflet', 'kw-')):
+                keys.append(key)
+        details[value(item['slug'])] = (images[0] if images else '', keys[0] if keys else '')
+    return details
+
+
 def parse_products(html):
     """Vráti ponuky dostupné bez karty a počet preskočených."""
     soup = BeautifulSoup(html, 'html.parser')
+    details = product_details(soup)
     offers = []
     skipped = 0
     for tile in soup.select('[data-test="product-tile"]'):
@@ -65,8 +102,12 @@ def parse_products(html):
             skipped += 1
             continue
 
+        name = title.get_text(' ', strip=True)[:200]
+        image_url, category_key = details.get(tile.get('data-product-slug'), ('', ''))
         offers.append(FlyerOffer(
-            name=title.get_text(' ', strip=True)[:200],
+            name=name,
+            category=categories.from_billa(category_key, name),
+            image_url=image_url,
             package_size=package.get_text(' ', strip=True)[:100] if package else '',
             price=Decimal(re.sub(r'\s', '', price_match[1]).replace(',', '.')),
             source_url=urljoin(SOURCE_URL, link['href']),

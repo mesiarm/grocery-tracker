@@ -61,4 +61,5 @@ class KauflandImporterTest(SimpleTestCase):
 
         self.assertEqual([offer.name for offer in offers], ['Mlieko (1 l)'])
         self.assertEqual(offers[0].price, Decimal('0.89'))
+        self.assertEqual(offers[0].category, 'Mliečne výrobky a vajcia')
         self.assertEqual(skipped, 1)

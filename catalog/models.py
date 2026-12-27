@@ -13,6 +13,7 @@ class Category(models.Model):
 
 class Product(models.Model):
     name = models.CharField(max_length=200)
+    image_url = models.URLField(max_length=500, blank=True)
     category = models.ForeignKey(
         Category,
         on_delete=models.PROTECT,

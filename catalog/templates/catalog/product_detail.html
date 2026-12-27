@@ -10,6 +10,7 @@
     <p>Ceny v jednotlivých obchodoch.</p>
 </header>
 <section class="detail-panel" aria-label="Ceny produktu">
+    {% if product.image_url %}<img class="detail-image" src="{{ product.image_url }}" alt="{{ product.name }}" referrerpolicy="no-referrer">{% endif %}
     <h2>Ceny v obchodoch</h2>
     {% for offer in product.offers %}
         <div class="detail-offer{% if forloop.first %} is-best{% endif %}">

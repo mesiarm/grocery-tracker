@@ -13,8 +13,8 @@
     <aside class="filter-panel" aria-label="Filtrovanie podľa kategórie">
         <h2>Kategórie</h2>
         <a class="filter-link{% if not selected_category %} is-active{% endif %}" href="{% url 'product-list' %}{% if query %}?q={{ query|urlencode }}{% endif %}"{% if not selected_category %} aria-current="true"{% endif %}>Všetky produkty</a>
-        {% for category in categories %}
-            <a class="filter-link{% if selected_category.pk == category.pk %} is-active{% endif %}" href="{% url 'product-list' %}?category={{ category.pk }}{% if query %}&amp;q={{ query|urlencode }}{% endif %}"{% if selected_category.pk == category.pk %} aria-current="true"{% endif %}>{{ category.name }}</a>
+        {% for group in groups %}
+            <a class="filter-link{% if selected_category.pk == group.category.pk %} is-active{% endif %}" href="{% url 'product-list' %}?category={{ group.category.pk }}{% if query %}&amp;q={{ query|urlencode }}{% endif %}"{% if selected_category.pk == group.category.pk %} aria-current="true"{% endif %}>{{ group.category.name }} <span class="filter-count">{{ group.products|length }}</span></a>
         {% endfor %}
     </aside>
 
@@ -28,47 +28,32 @@
             </div>
         </form>
 
-        <div class="results-heading">
-            <h2>Produkty</h2>
-            <span>Počet produktov: {{ rows|length }}</span>
-        </div>
-
-        {% if rows %}
-            <div class="table-scroll">
-                <table class="price-table">
-                    <thead>
-                        <tr>
-                            <th scope="col">Produkt</th>
-                            {% for store in stores %}<th scope="col">{{ store.name }}</th>{% endfor %}
-                            <th scope="col">Najnižšia cena</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for row in rows %}
-                            <tr>
-                                <th scope="row"><a href="{% url 'product-detail' row.product.pk %}">{{ row.product.name }}</a><small>{{ row.product.category.name }}</small></th>
-                                {% for offer in row.cells %}
-                                    <td>{% if offer %}<span class="price-cell">{{ offer.price|floatformat:2 }} €<small>{{ offer.get_price_type_display }}{% if offer.package_size %} · {{ offer.package_size }}{% endif %}{% if offer.valid_until %} · do {{ offer.valid_until|date:"j. n. Y" }}{% endif %}</small></span>{% else %}—{% endif %}</td>
+        {% if shown_groups %}
+            <p class="results-count">Počet produktov: {{ total }}</p>
+            {% for group in shown_groups %}
+                <section class="category-section" aria-labelledby="category-{{ group.category.pk }}">
+                    <div class="results-heading">
+                        <h2 id="category-{{ group.category.pk }}">{{ group.category.name }}</h2>
+                        <span>{{ group.products|length }}</span>
+                    </div>
+                    <div class="product-grid">
+                        {% for product in group.products %}
+                            <article class="product-card">
+                                <a class="product-image" href="{% url 'product-detail' product.pk %}" tabindex="-1" aria-hidden="true">
+                                    {% if product.image_url %}<img src="{{ product.image_url }}" alt="" loading="lazy" referrerpolicy="no-referrer">{% else %}<span>bez obrázka</span>{% endif %}
+                                </a>
+                                <h3><a href="{% url 'product-detail' product.pk %}">{{ product.name }}</a></h3>
+                                {% for offer in product.offers %}
+                                    <div class="card-offer{% if forloop.first %} is-best{% endif %}">
+                                        <span>{{ offer.store.name }}<small>{% if offer.package_size %}{{ offer.package_size }}{% endif %}{% if offer.valid_until %} · do {{ offer.valid_until|date:"j. n." }}{% endif %}</small></span>
+                                        <strong>{{ offer.price|floatformat:2 }} €</strong>
+                                    </div>
                                 {% endfor %}
-                                <td class="best-price">{% if row.best_offer %}{{ row.best_offer.price|floatformat:2 }} €{% else %}—{% endif %}</td>
-                            </tr>
+                            </article>
                         {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-            <div class="mobile-results">
-                {% for row in rows %}
-                    <article class="mobile-product-card">
-                        <h3><a href="{% url 'product-detail' row.product.pk %}">{{ row.product.name }}</a></h3>
-                        <p>{{ row.product.category.name }}</p>
-                        {% for offer in row.product.offers %}
-                            <div class="mobile-offer{% if forloop.first %} is-best{% endif %}"><span>{{ offer.store.name }}<small>{{ offer.get_price_type_display }}{% if offer.package_size %} · {{ offer.package_size }}{% endif %}{% if offer.valid_until %} · do {{ offer.valid_until|date:"j. n. Y" }}{% endif %}</small></span><strong>{{ offer.price|floatformat:2 }} €</strong></div>
-                        {% empty %}
-                            <p>Zatiaľ nemáme aktuálnu cenu.</p>
-                        {% endfor %}
-                    </article>
-                {% endfor %}
-            </div>
+                    </div>
+                </section>
+            {% endfor %}
         {% else %}
             <div class="empty-state">
                 {% if query or selected_category %}

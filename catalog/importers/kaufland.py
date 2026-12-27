@@ -4,6 +4,8 @@ from datetime import date
 from decimal import Decimal
 from urllib.parse import quote
 
+from catalog import categories
+
 
 SOURCE_URL = 'https://predajne.kaufland.sk/aktualna-ponuka/prehlad.html?kloffer-week=current'
 # Stránka nesie všetky ponuky ako JSON vložený do skriptu.
@@ -19,6 +21,8 @@ class FlyerOffer:
     is_promotion: bool
     valid_from: date
     valid_until: date
+    category: str
+    image_url: str
 
 
 def parse_overview(html, today):
@@ -62,6 +66,8 @@ def parse_overview(html, today):
                     is_promotion=bool(item.get('formattedOldPrice')),
                     valid_from=valid_from,
                     valid_until=valid_until,
+                    category=categories.from_kaufland(category['name'], name),
+                    image_url=item.get('listImage', ''),
                 )
 
     if not offers:

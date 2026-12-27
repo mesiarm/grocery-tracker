@@ -1,12 +1,12 @@
+from dataclasses import replace
 from urllib.error import URLError
 from urllib.request import Request, urlopen
 
 from django.core.management.base import BaseCommand, CommandError
-from django.db import transaction
 from django.utils import timezone
 
 from catalog.importers.billa import LEAFLET_URL, SOURCE_URL, parse_leaflet, parse_products
-from catalog.models import Category, Product, Store, StoreProduct
+from catalog.importers.save import save_offers
 
 
 class Command(BaseCommand):
@@ -25,30 +25,8 @@ class Command(BaseCommand):
         except (URLError, ValueError) as exc:
             raise CommandError(f'Import BILLA sa nepodaril: {exc}') from exc
 
-        with transaction.atomic():
-            store, _ = Store.objects.get_or_create(
-                name='BILLA', defaults={'website': SOURCE_URL}
-            )
-            category, _ = Category.objects.get_or_create(name='Leták BILLA')
-            for offer in offers:
-                product, _ = Product.objects.get_or_create(
-                    name=offer.name, category=category
-                )
-                StoreProduct.objects.update_or_create(
-                    store=store,
-                    product=product,
-                    defaults={
-                        'price': offer.price,
-                        'price_type': (
-                            StoreProduct.PriceType.PROMOTION if offer.is_promotion
-                            else StoreProduct.PriceType.REGULAR
-                        ),
-                        'package_size': offer.package_size,
-                        'source_url': offer.source_url,
-                        'valid_from': valid_from,
-                        'valid_until': valid_until,
-                    },
-                )
+        offers = [replace(o, valid_from=valid_from, valid_until=valid_until) for o in offers]
+        save_offers('BILLA', SOURCE_URL, offers)
 
         self.stdout.write(self.style.SUCCESS(
             f'BILLA: načítaných {len(offers)} ponúk platných od '

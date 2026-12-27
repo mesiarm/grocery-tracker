@@ -1,7 +1,9 @@
 from django.db.models import Prefetch, Q
+from django.db.models.functions import Lower
 from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
 
+from . import categories
 from .models import Category, Product, Store, StoreProduct
 
 
@@ -26,32 +28,35 @@ def products_with_offers():
 def product_list(request):
     query = request.GET.get('q', '').strip()
     category_id = request.GET.get('category', '')
-    categories = Category.objects.order_by('name')
-    selected_category = None
-    if category_id.isdigit():
-        selected_category = categories.filter(pk=int(category_id)).first()
 
-    products = products_with_offers().order_by('name')
+    products = products_with_offers().order_by(Lower('name'))
     if query:
         products = products.filter(name__icontains=query)
-    if selected_category:
-        products = products.filter(category=selected_category)
-
-    stores = list(Store.objects.order_by('name'))
-    rows = []
+    # Produkty bez platnej ponuky nemá zmysel porovnávať.
+    by_category = {}
     for product in products:
-        offers_by_store = {offer.store_id: offer for offer in product.offers}
-        rows.append({
-            'product': product,
-            'cells': [offers_by_store.get(store.pk) for store in stores],
-            'best_offer': product.offers[0] if product.offers else None,
-        })
+        if product.offers:
+            by_category.setdefault(product.category, []).append(product)
+
+    def position(category):
+        if category.name in categories.ORDER:
+            return categories.ORDER.index(category.name), category.name
+        return len(categories.ORDER), category.name
+
+    groups = [
+        {'category': category, 'products': by_category[category]}
+        for category in sorted(by_category, key=position)
+    ]
+    selected_category = None
+    if category_id.isdigit():
+        selected_category = Category.objects.filter(pk=int(category_id)).first()
+    shown = [g for g in groups if not selected_category or g['category'] == selected_category]
 
     return render(request, 'catalog/product_list.html', {
         'active_page': 'products',
-        'rows': rows,
-        'stores': stores,
-        'categories': categories,
+        'groups': groups,
+        'shown_groups': shown,
+        'total': sum(len(g['products']) for g in shown),
         'selected_category': selected_category,
         'query': query,
     })
