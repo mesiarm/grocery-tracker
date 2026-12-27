@@ -161,3 +161,18 @@ Tesco | Mlieko 3,5 % | 1 l | 1,09 €
 
 Kód písať samostatne po menších úlohách. AI využívať na vysvetľovanie
 syntaxe, rozdielov oproti PHP, kontrolu riešení a pomoc pri chybách.
+
+## Nasadenie na server
+
+Aplikácia beží na <https://kosik.mesiarm.sk> (Docker za nginx, projekt v
+`/opt/grocery-tracker`). Nová verzia sa nasadí príkazom:
+
+```bash
+./deploy/deploy.sh
+```
+
+Ak je SSH kľúč iba vo Windows, z WSL použi Windows SSH:
+
+```bash
+SSH=/mnt/c/Windows/System32/OpenSSH/ssh.exe SSH_KEY='C:\Users\mesiarm\.ssh\id_hetzner' ./deploy/deploy.sh
+```

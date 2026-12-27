@@ -1,0 +1,19 @@
+name: grocery-tracker
+
+services:
+  web:
+    build: .
+    restart: unless-stopped
+    command: sh -c "python manage.py migrate --noinput && python manage.py collectstatic --noinput && gunicorn config.wsgi --bind 0.0.0.0:8000 --workers 2 --access-logfile -"
+    env_file: .env
+    environment:
+      SQLITE_PATH: /data/db.sqlite3
+      DJANGO_DEBUG: "0"
+      DJANGO_ALLOWED_HOSTS: kosik.mesiarm.sk
+    ports:
+      - "127.0.0.1:8081:8000"
+    volumes:
+      - sqlite_data:/data
+
+volumes:
+  sqlite_data:
